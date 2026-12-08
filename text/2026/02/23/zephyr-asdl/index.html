@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Zephyr ASDL Sublime syntax • Eritque Arcus</title><link href="https://ikuyo.dev/2026/02/23/zephyr-asdl/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2026/02/23/zephyr-asdl/">full version</a></header><main><h1>Zephyr ASDL Sublime syntax</h1><p>2026-02-23</p><p>Based on Zephyr abstract syntax description language Sublime 1.0 syntax from <a href="https://github.com/brettcannon/vscode-zephyr-asdl/blob/main/syntaxes/asdl.tmLanguage.json">https://github.com/brettcannon/vscode-zephyr-asdl/blob/main/syntaxes/asdl.tmLanguage.json</a>. Originally converted in order to use in Typst with `<code>#set raw(syntaxes: "asdl.yaml")</code>`.</p>
+<pre><code class="language-yaml">%YAML 1.2
+---
+# https://github.com/brettcannon/vscode-zephyr-asdl/blob/main/syntaxes/asdl.tmLanguage.json
+name: Zephyr ASDL
+scope: source.asdl
+file_extensions:
+  - asdl
+  - zephyr
+
+contexts:
+  main:
+    - include: comments
+    - include: syntax
+    - include: top-level
+    - include: types
+    - include: constructors
+
+  # -----------------------
+  # comments / basic syntax
+  # -----------------------
+  comments:
+    - match: '--.*$'
+      scope: comment.line.double-dash.asdl
+
+  syntax:
+    - match: '\|'
+      scope: keyword.operator.or.asdl
+
+    # builtin ASDL-ish types
+    - match: '\b(identifier|int|string|bytes|object|singleton|constant)\b'
+      scope: constant.language.asdl
+
+  # -----------------------
+  # top level: module X
+  # module keyword + module name, no captures
+  # -----------------------
+  top-level:
+    - match: '^\s*module\b'
+      scope: storage.type.module.asdl
+      push: after-module-keyword
+
+  after-module-keyword:
+    - match: '\s+'
+      scope: text.whitespace.asdl
+    - match: '\b\w+\b'
+      scope: entity.name.module.asdl
+      pop: true
+    - match: '$'
+      pop: true
+
+  # -----------------------
+  # type productions:
+  #   stmt = ...
+  # highlight lhs as type name, '=' as assignment
+  # no captures: match lhs, then in next context match '='
+  # -----------------------
+  types:
+    - match: '^\s*\w+'
+      # scope: entity.name.class.asdl
+      push: after-type-lhs
+
+    - match: '\battributes\b'
+      scope: keyword.other.asdl
+
+  after-type-lhs:
+    - match: '\s+'
+      scope: text.whitespace.asdl
+    - match: '='
+      scope: keyword.operator.assignment.asdl
+      pop: true
+    # if this wasn't actually a production line, bail out
+    - match: '$'
+      pop: true
+
+  # -----------------------
+  # constructors + params
+  # ConstructorName(...)
+  # -----------------------
+  constructors:
+    # constructor names: Capitalized identifiers
+    - match: '\b[A-Z]\w+\b'
+      scope: entity.name.function.asdl
+
+    # enter parameter list
+    - match: '\('
+      scope: punctuation.section.parens.begin.asdl
+      push: constructor-params
+
+  constructor-params:
+    - meta_scope: meta.parameters.asdl
+
+    - match: '\)'
+      scope: punctuation.section.parens.end.asdl
+      pop: true
+
+    - match: ','
+      scope: punctuation.separator.sequence.asdl
+
+    - match: '\s+'
+      scope: text.whitespace.asdl
+
+    # start of a parameter: Type [*?] name
+    - include: param-start
+
+  # param = type + optional modifier + name
+  param-start:
+    # type token
+    - match: '\b[A-Za-z_][A-Za-z0-9_]*\b'
+      scope: storage.type.parameter.asdl
+      push: param-after-type
+
+  param-after-type:
+    - match: '\s+'
+      scope: text.whitespace.asdl
+
+    # optional modifier
+    - match: '[*?]'
+      scope: keyword.operator.modifier.asdl
+      push: param-after-mod
+
+    # name directly (no modifier)
+    - match: '\b[A-Za-z_][A-Za-z0-9_]*\b'
+      scope: variable.parameter.function.asdl
+      pop: true
+
+    # if comma or ')' comes unexpectedly, stop this param
+    - match: '(?=,|\))'
+      pop: true
+
+  param-after-mod:
+    - match: '\s+'
+      scope: text.whitespace.asdl
+
+    - match: '\b[A-Za-z_][A-Za-z0-9_]*\b'
+      scope: variable.parameter.function.asdl
+      pop: true
+
+    - match: '(?=,|\))'
+      pop: true
+</code></pre></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Python使用urllib/urllib3/requests库+beautifulsoup爬取网页 • Eritque Arcus</title><link href="https://ikuyo.dev/2020/01/06/Python%E4%BD%BF%E7%94%A8urllib,urllib3,requests%E5%BA%93+beautifulsoup%E7%88%AC%E5%8F%96%E7%BD%91%E9%A1%B5/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2020/01/06/Python%E4%BD%BF%E7%94%A8urllib,urllib3,requests%E5%BA%93+beautifulsoup%E7%88%AC%E5%8F%96%E7%BD%91%E9%A1%B5/">full version</a></header><main><h1>Python使用urllib/urllib3/requests库+beautifulsoup爬取网页</h1><p>2020-01-06</p><blockquote>
+<p>> 测试环境是python 3.8.1</p>
+</blockquote>
+<h2>urllib</h2>
+<p>urllib提供了一系列用于操作URL的功能。
+urllib的request模块可以非常方便地抓取URL内容，也就是发送一个GET请求到指定的页面，然后返回HTTP的响应。</p>
+<p>使用pip下载:</p>
+<pre><code class="language-bash">pip install urllib
+</code></pre>
+<p>例如对百度搜索界面的抓取(&#x3C;<a href="http://www.baidu.com/">www.baidu.com</a>>)</p>
+<pre><code class="language-python">#!/usr/bin/python
+# -*- coding: UTF-8 -*-
+import urllib
+from urllib import request
+if __name__ == "__main__":
+ headers = {
+            'Connection': 'Keep-Alive',
+            'Accept': 'text/html, application/xhtml+xml, */*',
+            'Accept-Language': 'en-US,en;q=0.8,zh-Hans-CN;q=0.5,zh-Hans;q=0.3',
+            'Accept-Encoding': 'gzip, deflate',
+            'User-Agent': 'Mozilla/6.1 (Windows NT 6.3; WOW64; Trident/7.0; rv:11.0) like Gecko',
+            'Host': 'www.so.com',
+            'Referer': 'https://www.so.com'
+        }
+    respond = urllib.request.urlopen('http://www.baidu.com', headers=headers)
+    print(respond.read().decode('utf-8'))
+
+</code></pre>
+<p>参考网站:
+<a href="https://www.liaoxuefeng.com/wiki/1016959663602400/1019223241745024">廖雪峰的官方网站</a></p>
+<h2>urllib3</h2>
+<p>urllib3是一个功能强大且友好的Python HTTP客户端。大多数Python生态系统已经使用urllib3，您也应该使用。urllib3带来了Python标准库中缺少的许多关键功能：</p>
+<p>线程安全。
+连接池。
+客户端SSL / TLS验证。
+使用分段编码上传文件。
+重试请求和处理HTTP重定向的助手。
+支持gzip，deflate和brotli编码。
+HTTP和SOCKS的代理支持。
+100％的测试覆盖率。
+urllib3功能强大且易于使用：
+下载：</p>
+<pre><code class="language-bash">pip install urllib3
+</code></pre>
+<p>例如抓取百度搜索界面(&#x3C;<a href="http://www.baidu.com/">www.baidu.com</a>>)</p>
+<pre><code class="language-python">#!/usr/bin/python
+# -*- coding: UTF-8 -*-
+import urllib3
+
+if __name__ == "__main__":
+    http = urllib3.PoolManager()
+    headers = {
+        'Connection': 'Keep-Alive',
+        'Accept': 'text/html, application/xhtml+xml, */*',
+        'Accept-Language': 'en-US,en;q=0.8,zh-Hans-CN;q=0.5,zh-Hans;q=0.3',
+        'Accept-Encoding': 'gzip, deflate',
+        'User-Agent': 'Mozilla/6.1 (Windows NT 6.3; WOW64; Trident/7.0; rv:11.0) like Gecko'
+    }
+    r=http.request('GET', 'http://www.baidu.com', headers=headers)
+    print(r.data)
+</code></pre>
+<h2>requests</h2>
+<p>我们已经讲解了Python内置的urllib模块和其升级版urllib3，用于访问网络资源。但是，它用起来比较麻烦，而且，缺少很多实用的高级功能。</p>
+<p>更好的方案是使用requests。它是一个Python第三方库，处理URL资源特别方便。
+下载：</p>
+<pre><code class="language-bash">pip install requests
+</code></pre>
+<p>注意有 <strong>s</strong> 在==requests==中</p>
+<p>例如抓取360搜索结果:</p>
+<pre><code class="language-python"># -*- coding: utf-8 -*-
+import requests
+
+if __name__ == '__main__':
+    keyword = "123sad"
+    keyword = input("请输入你想搜索的内容")
+    try:
+  #添加headers防止被最简单的反爬虫阻止，在chrome按F12后点击Network中一个下滑查看
+        headers = {
+            'Connection': 'Keep-Alive',
+            'Accept': 'text/html, application/xhtml+xml, */*',
+            'Accept-Language': 'en-US,en;q=0.8,zh-Hans-CN;q=0.5,zh-Hans;q=0.3',
+            'Accept-Encoding': 'gzip, deflate',
+            'User-Agent': 'Mozilla/6.1 (Windows NT 6.3; WOW64; Trident/7.0; rv:11.0) like Gecko',
+            'Host': 'www.so.com',
+            'Referer': 'https://www.so.com'
+        }
+        page = 1
+        #GET参数列表
+        kv = {'q': keyword, 'ie': 'utf-8', 'pn': page}
+
+        # requests.ReadTimeout(60)
+        r = requests.get("http://www.so.com/s", headers=headers,
+                         params=kv)
+        print('url:'+r.request.url)
+        r.raise_for_status()
+        html = r.text
+        print(html)
+    except requests.HTTPError as a:
+        print(a)
+        print("爬取失败")
+    except:
+        print('失败')
+
+</code></pre>
+<p>参考网站：<a href="https://www.liaoxuefeng.com/wiki/1016959663602400/1183249464292448">廖雪峰的官方网站</a></p>
+<h2>笔者在爬取时遇到的问题</h2>
+<h3>1.结果不全</h3>
+<p>笔者在vs code 中执行时，结果显示不全
+如果结果显示不全，需要在cmd中执行文件</p>
+<pre><code class="language-bash">python xxx.py
+</code></pre>
+<h3>2.‘抓取失败’</h3>
+<p>显示该问题，一般是因为IP被屏蔽
+目前很多搜索引擎都装备了反爬虫，这个时候需要重启路由器（重新拨号）或者挂代理(proxy)，或者试一试别的搜索引擎，笔者抓取百度时频繁出现错误，只能抓取360搜索</p>
+<h3>3.返回乱码</h3>
+<p>对返回结果解码</p>
+<pre><code class="language-python">html.decode('utf-8')
+</code></pre>
+<h2>进阶</h2>
+<h3>urllib</h3>
+<h4>parse</h4>
+<p>使用parse模块拼接参数：</p>
+<pre><code class="language-python">params = {'ie': 'utf-8', 'wd': 'python是这个世界上最好的语言'}
+url = 'www.baidu.com/s?'+urllib.parse.urlencode(params)
+print(url)
+</code></pre>
+<p>结果：</p>
+<pre><code class="language-bash">www.baidu.com/s?ie=utf-8&#x26;wd=python%E6%98%AF%E8%BF%99%E4%B8%AA%E4%B8%96%E7%95%8C%E4%B8%8A%E6%9C%80%E5%A5%BD%E7%9A%84%E8%AF%AD%E8%A8%80
+</code></pre>
+<h4>error</h4>
+<p>在urllib中设置了两个主要异常类，一个是URLError，一个是HTTPError</p>
+<pre><code class="language-python">try:
+...
+except urllib.error.HTTPError as e:
+    print(e.code)#错误码
+    print(e.reason)#错误的原因
+    pring(e.headers)#响应的报头
+except urllib.error.URLError as e:
+    print(e)
+</code></pre>
+<h3>re库</h3>
+<p>re库是用来分析网页返回结果的正则库
+安装:</p>
+<pre><code class="language-bash">pip install re
+</code></pre>
+<p>正则:</p>
+<pre><code class="language-python">import re
+pattern = re.compile(
+            r'&#x3C;li class="res-list" data-lazyload="1">&#x3C;h3 class="res-title ">&#x3C;a href="(.*?)"', re.S)
+        results = pattern.findall(html)
+</code></pre>
+<p>其中,<em>re.compile</em>是创建正则式,<em>findall</em>是在文本中匹配全部，并返回数组格式的数据
+有关正则表达式写法和更多数据请看<a href="https://docs.python.org/zh-cn/3/library/re.html">官方文档</a></p>
+<blockquote>
+<p>> 笔者推荐使用requests库</p>
+</blockquote>
+<h2>beautifulsoup</h2>
+<p>Beautiful Soup 是一个可以从HTML或XML文件中提取数据的Python库.它能够通过你喜欢的转换器实现惯用的文档导航,查找,修改文档的方式.Beautiful Soup会帮你节省数小时甚至数天的工作时间.
+pip安装:</p>
+<pre><code class="language-bash">pip install bs4
+</code></pre>
+<p>如果要使用`<code>lxml解析器</code>`请参考<a href="https://www.cnblogs.com/lvdongjie/p/11286599.html">博客园</a>，因为下载太慢，笔者使`<code>用html解析器</code>`</p>
+<p>使用beautifulsoup提取指定的html元素:</p>
+<pre><code class="language-python">soup = BeautifulSoup(req.text, "html")
+#req是resquests返回的结果
+soup.find(name="div", attrs={"class" :"a","id":"b"})
+#提取&#x3C;div class="a" id="b">的元素内容
+soup.select(".a")
+#提取class="a"的元素,可以使用# .等选择器
+human_list=beautifulsoup("&#x3C;p class='a'>&#x3C;/p>")
+print(human_list.p["class"])#输出 a
+</code></pre>
+<p>如果要取html元素里的内容，用`<code>xx.string</code>`或者.text
+<a href="http://www.jsphp.net/python/show-24-214-1.html">参考链接</a>
+<a href="https://beautifulsoup.readthedocs.io/zh_CN/v4.4.0/">点我跳转官方文档</a></p>
+<h2>例子</h2>
+<p>以下代码爬取了`<code>https://www.baidu.com/s?ie=UTF-8&#x26;wd=afs</code>`的第一条搜索结果的名字</p>
+<pre><code class="language-python">import requests
+from bs4 import BeautifulSoup
+
+url = "https://www.baidu.com/s?ie=UTF-8&#x26;wd=afs"
+headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3987.87 Safari/537.36'}
+req = requests.get(url, headers=headers)
+#soup = BeautifulSoup(req.text, "lxml")#使用lxml解析器
+soup = BeautifulSoup(req.text, "html")#使用html解析器
+human_list=soup.find(name="div", attrs={"class" :"c-abstract"})
+human_list=str(human_list)
+human_list=human_list.replace('&#x3C;div class="c-abstract c-abstract-en">',"")
+human_list=human_list.replace("&#x3C;/div>","")
+human_list=human_list.replace("\n","")
+print(human_list)
+</code></pre>
+<p>输出:</p>
+<pre><code class="language-html">&#x3C;em>AFS&#x3C;/em> study abroad, education and volunteer programs empower people of all ages and backgrounds with essential intercultural knowledge, skills and understanding.
+</code></pre>
+END</main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

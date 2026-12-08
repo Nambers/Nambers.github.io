@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>C++ 一种禁止方法被使用的宏 • Eritque Arcus</title><link href="https://ikuyo.dev/2022/03/09/C++%E4%B8%80%E7%A7%8D%E7%A6%81%E6%AD%A2%E6%88%90%E5%91%98%E6%96%B9%E6%B3%95%E8%A2%AB%E4%BD%BF%E7%94%A8%E7%9A%84%E5%AE%8F/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2022/03/09/C++%E4%B8%80%E7%A7%8D%E7%A6%81%E6%AD%A2%E6%88%90%E5%91%98%E6%96%B9%E6%B3%95%E8%A2%AB%E4%BD%BF%E7%94%A8%E7%9A%84%E5%AE%8F/">full version</a></header><main><h1>C++ 一种禁止方法被使用的宏</h1><p>2022-03-09</p><pre><code class="language-cpp">#if defined(_MSC_VER)
+#define ShouldNotUse(msg) _Pragma("warning(error:4996)") [[deprecated(msg)]] _Pragma("warning(warning:4996)")
+#else
+#if defined(__GNUC__)
+#define ShouldNotUse(msg) [[deprecated(msg)]] __attribute__((error(msg)))
+#else
+#define ShouldNotUse(msg)
+#endif
+#endif
+</code></pre>
+<p>所以如果使用被这个macro修饰的方法时</p>
+<pre><code class="language-cpp">ShouldNotUse("denied") void test(){}
+int main(){
+   test();
+}
+</code></pre>
+<p>就会抛出编译期异常, 如果不调用就不会
+<a href="https://onlinegdb.com/cFYNQv9nF">playground</a></p>
+<p>主要用于禁掉派生类里的成员方法(因为有继承, 所以不能直接`<code>=delete</code>`)</p></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

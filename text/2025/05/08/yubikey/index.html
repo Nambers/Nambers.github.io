@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Yubikey • Eritque Arcus</title><link href="https://ikuyo.dev/2025/05/08/yubikey/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2025/05/08/yubikey/">full version</a></header><main><h1>Yubikey</h1><p>2025-05-08</p><blockquote>
+<p>> 买的 YubiKey Security Key NFC 到了就来水一篇(
+买的时候 $25</p>
+</blockquote>
+<h2>第一次使用</h2>
+<p>需要通电来激活 NFC 模式, 然后可以用 <a href="https://www.yubico.com/products/yubico-authenticator/">yubico-authenticator</a> 来配 PIN.</p>
+<h2>SSH</h2>
+<blockquote>
+<p>> 参考 <a href="https://www.yubico.com/blog/github-now-supports-ssh-security-keys/">https://www.yubico.com/blog/github-now-supports-ssh-security-keys/</a></p>
+</blockquote>
+<p>`<code>ssh-keygen -t ed25519-sk -O resident</code>` 来在里面创建持久化的(可被取回的) SSH key pair, 如果不加 `<code>-O resident</code>` 就不能在新机器上取回, 但是你通过直接复制到新机器后也能用.<br>
+取回就是用 `<code>sudo ssh-keygen -K</code>` 然后输入 PIN 和触摸, 就可以在你当前目录下生成 `<code>id_ed25519_sk_rk_xxxx</code>` 的密钥对.<br>
+我 `<code>Arch</code>` 上用密钥不知道为什么没有提示触摸而是会直接卡在 `<code>ssh</code>` 后然后没回显, 这个时候只需要触摸密钥授权即可.</p>
+<h2>WSL2</h2>
+<blockquote>
+<p>> 参考 <a href="https://learn.microsoft.com/en-us/windows/wsl/connect-usb#attach-a-usb-deviceg">https://learn.microsoft.com/en-us/windows/wsl/connect-usb#attach-a-usb-deviceg</a></p>
+</blockquote>
+<p>在 `<code>WSL2</code>` 上用需要</p>
+<ol>
+<li>下载 `<code>usbipd</code>` 从上面的链接或者 `<code>winget install --interactive --exact dorssel.usbipd-win</code>` (在提权的控制台)</li>
+<li>通过拔插 key 和 `<code>usbipd list</code>` 来找到对应的插槽编号, 比如 `<code>9-2</code>`</li>
+<li>`<code>usbipd bind --busid 9-2</code>`</li>
+<li>`<code>usbipd attach --wsl --busid 9-2</code>`</li>
+<li>然后就可以在 `<code>WSL2</code>` 里正常用, 但是在外面 Windows 就用不了了</li>
+<li>如果要在外面用需要 `<code>usbipd detach --busid 9-2</code>`</li>
+</ol></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Python 中用 libClang 进行源码静态分析 • Eritque Arcus</title><link href="https://ikuyo.dev/2023/12/04/python-libClang-static-analysis/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2023/12/04/python-libClang-static-analysis/">full version</a></header><main><h1>Python 中用 libClang 进行源码静态分析</h1><p>2023-12-04</p><blockquote>
+<p>> `<code>libClang</code>` 提供了一系列 python binding 来支持对单个(?) C/C++ 文件进行静态分析</p>
+</blockquote>
+<h2>缺点</h2>
+<ol>
+<li>不能正确处理宏, 比如 `<code>#ifdef</code>`, 如果他不满足就会不继续解析里面的内容, 这个在编译的条件下是合理的, 但是不能满足我的需求</li>
+<li>`<code>libClang</code>` 的 AST 语法树不知道为什么和 `<code>clang -Xclang -ast-dump</code>` 的结果不一样, 后者的结果是清晰的, 前者有的时候会把一些节点解析到 `<code>UNEXPOSED_DECL</code>` 而不是本身的</li>
+</ol>
+<h2>0. Prep</h2>
+<ol>
+<li>`<code>libClang</code>` 是捆绑在 `<code>clang</code>` 中的</li>
+<li>安装 `<code>clang</code>` `<code>pacman -S clang</code>`</li>
+<li>找到 `<code>libClang</code>` 的 python binding `<code>pacman -Ql clang | grep cindex.py</code>` (比如位于 `<code>clang /usr/lib/python3.11/site-packages/clang/cindex.py</code>`)</li>
+<li>[optional] 因为我是用的 `<code>pipenv</code>` 环境, 掉不到系统的库, 所以就直接把 `<code>/usr/lib/python3.11/site-packages/clang</code>` 文件夹复制到当前路径下</li>
+<li>找到 `<code>clang.so</code>` 调用库的位置 `<code>pacman -Ql clang | grep clang.so</code>` (比如位于 `<code>clang /usr/lib/libclang.so</code>`)</li>
+</ol>
+<h2>1. Usage</h2>
+<h3>1.0 Basic Usecase</h3>
+<pre><code class="language-python">import clang.cindex as cindex
+from pathlib import Path
+
+# folder of libclang.so, found in step 0.5
+cindex.Config.library_path = "/usr/lib"
+
+file = Path("test.c")
+parser = cindex.Index.create()
+tu = parser.parse(file.absolute())
+
+for node in tu.cursor.get_children():
+    node: cindex.Cursor = node # for type hint
+                
+    if not str(node.location.file).endswith(".c"):
+        # if no need to dive into header files
+        continue
+    print(node.kind, node.spelling, node.extent.start)
+</code></pre>
+<h3>1.1 从 CALL_EXPR 取调用的方法名</h3>
+<pre><code class="language-python">def find_function_name_in_CALL_EXPR(node: cindex.Cursor) -> str:
+    assert node.kind == cindex.CursorKind.CALL_EXPR
+    tmp = next(node.get_children())
+    if tmp.kind == cindex.CursorKind.DECL_REF_EXPR:
+        DEBUG(f"Fall back to DECL_REF_EXPR {tmp.spelling} {tmp.kind} {tmp.extent.start}")
+        name = tmp.spelling
+    else:
+        childs = [c for c in tmp.get_children()]
+        # panic_if_not(len(childs) == 1, childs)
+        if len(childs) != 1:
+            return None
+        if childs[0].kind != cindex.CursorKind.DECL_REF_EXPR:
+            DEBUG(f"(Skip indirect calling)UB in parse {childs[0].spelling} {childs[0].kind} {childs[0].extent.start}")
+            return None
+        name = childs[0].spelling
+    return name
+</code></pre>
+<h3>1.2 取方法中调用的方法名</h3>
+<pre><code class="language-python">def parse_function(node: cindex.Cursor) -> set[str]:
+    assert node.kind == cindex.CursorKind.FUNCTION_DECL
+    dep_funcs = set()
+    func_body = [n for n in node.get_children() if n.kind == cindex.CursorKind.COMPOUND_STMT]
+    if len(func_body) == 0:
+        # Can be forward-decline
+        DEBUG(f"not found body, can be forward-decline {node.spelling}")
+        return dep_funcs
+    assert len(func_body) == 1
+    func_body: cindex.Cursor = func_body[0]
+    for child in func_body.walk_preorder():
+        child: cindex.Cursor = child # for type hint
+        if child.kind == cindex.CursorKind.CALL_EXPR:
+            name = find_function_name_in_CALL_EXPR(child)
+            dep_funcs.add(name)
+    return dep_funcs
+</code></pre>
+ -EOF- </main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

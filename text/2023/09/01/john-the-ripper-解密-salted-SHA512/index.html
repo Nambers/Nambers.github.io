@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>john the ripper 解密加盐后密文 • Eritque Arcus</title><link href="https://ikuyo.dev/2023/09/01/john-the-ripper-%E8%A7%A3%E5%AF%86-salted-SHA512/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2023/09/01/john-the-ripper-%E8%A7%A3%E5%AF%86-salted-SHA512/">full version</a></header><main><h1>john the ripper 解密加盐后密文</h1><p>2023-09-01</p><blockquote>
+<p>> source: <a href="https://github.com/openwall/john/issues/2125#issuecomment-213401203">Possible to crack salted-sha512?</a></p>
+</blockquote>
+<p>密文是用 `<code>passowrd + salt</code>` 形式 SHA512 加密的, 所以就</p>
+<pre><code class="language-bash">john --format='dynamic=sha512($p.$s)' hash.hash
+</code></pre>
+<p>然后在文件里是 `<code>hash$salt</code>` 的形式，比如`<code>hash.hash</code>`:</p>
+<pre><code class="language-plain">6d05358f090eea56a238af02e47d44ee5489d234810ef6240280857ec69712a3e5e370b8a41899d0196ade16c0d54327c5654019292cbfe0b5e98ad1fec71bed$1c362db832f3f864c8c2fe05f2002a05
+</code></pre>
+<p>结果:<br>
+`<code>john --format='dynamic=sha512($p.$s)' --show hash.hash</code>`</p>
+<pre><code class="language-plain">?:november16
+
+1 password hash cracked, 0 left
+</code></pre></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

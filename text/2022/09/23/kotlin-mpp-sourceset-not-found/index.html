@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>KotlinSourceSet with name &#39;unixMain&#39; not found. • Eritque Arcus</title><link href="https://ikuyo.dev/2022/09/23/kotlin-mpp-sourceset-not-found/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2022/09/23/kotlin-mpp-sourceset-not-found/">full version</a></header><main><h1>KotlinSourceSet with name &#39;unixMain&#39; not found.</h1><p>2022-09-23</p><h2>0. 背景</h2>
+<p>build.gradle.kt</p>
+<pre><code class="language-kotlin">plugins {
+    kotlin("multiplatform")
+}
+group = "tech.eritquearcus"
+version = 0.0.0.0
+kotlin {
+    jvm {
+        compilations.all {
+            kotlinOptions.jvmTarget = "1.8"
+        }
+        withJava()
+        testRuns["test"].executionTask.configure {
+            useJUnitPlatform()
+        }
+    }
+    val hostOs = System.getProperty("os.name")
+    val isMingwX64 = hostOs.startsWith("Windows")
+    val nativeTarget = when {
+        hostOs == "Mac OS X" -> macosX64("unix")
+        hostOs == "Linux" -> linuxX64("unix")
+        isMingwX64 -> mingwX64("win")
+        else -> throw GradleException("Host OS is not supported in Kotlin/Native.")
+    }
+    sourceSets {
+        val commonMain by getting {
+            dependencies {
+  
+            }
+            apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
+        }
+        val jvmMain by getting
+        val unixMain by getting
+        val winMain by getting
+    }
+}
+</code></pre>
+<p>从代码里可以看出, 我是打算在 `<code>unixMain</code>` 和 `<code>winMain</code>` 下分别放 mac/linux 平台的实现, `<code>jvmMain</code>` 下放 java 实现.
+但是在我单纯在这个项目的 `<code>src</code>` 根目录下新建 `<code>unixMain</code>` 和 `<code>winMain</code>` 后, 我发现他不会自己链接这两个文件夹(像 `<code>jvmMain</code>` 和 `<code>nativeMain</code>` 一样), 然后报错:
+<a href="/_astro/kotlin-mpp.n4FsSoi7_Z15apMq.webp">[image: file struct]</a></p>
+<pre><code class="language-log">KotlinSourceSet with name 'unixMain' not found.
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+
+* Exception is:
+org.gradle.api.UnknownDomainObjectException: KotlinSourceSet with name 'unixMain' not found.
+    at org.gradle.api.internal.DefaultNamedDomainObjectCollection.createNotFoundException(DefaultNamedDomainObjectCollection.java:504)
+    at org.gradle.api.internal.DefaultNamedDomainObjectCollection.getByName(DefaultNamedDomainObjectCollection.java:333)
+    at org.gradle.kotlin.dsl.NamedDomainObjectCollectionDelegateProvider.provideDelegate(NamedDomainObjectCollectionExtensions.kt:384)
+    at Build_gradle$1$2.execute(build.gradle.kts:53)
+    at Build_gradle$1$2.execute(build.gradle.kts:1)
+    ...
+</code></pre>
+<h2>1. 解决方法</h2>
+<p>用</p>
+<pre><code class="language-kotlin">    val unixMain = maybeCreate("unixMain").apply {
+        this.dependsOn(commonMain)
+    }
+    val winMain = maybeCreate("winMain").apply {
+        this.dependsOn(commonMain)
+    }
+</code></pre>
+<p>替换</p>
+<pre><code class="language-kotlin">    val unixMain by getting
+    val winMain by getting
+</code></pre></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

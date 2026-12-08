@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>C++ jstring to string (UTF16-＞UTF8) • Eritque Arcus</title><link href="https://ikuyo.dev/2021/06/11/C++-jstring-to-string-(UTF16-%EF%BC%9EUTF8)/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2021/06/11/C++-jstring-to-string-(UTF16-%EF%BC%9EUTF8)/">full version</a></header><main><h1>C++ jstring to string (UTF16-＞UTF8)</h1><p>2021-06-11</p><p>JNI中jstring转码到std::string其实就是utf16转码到你选择的编码的过程，因为我C++程序要用utf8，所以这里我转成utf8
+用到的转码库是<a href="https://github.com/nemtrif/utfcpp">utfcpp</a>
+这个库的使用方法就是下载source文件夹下全部内容，然后`<code>#include "utf8.h"</code>`在你的项目</p>
+<p>代码:</p>
+<pre><code class="language-cpp">std::string Tools::jstring2str(jstring jStr, JNIEnv* env) {
+    if(!jStr) {
+        //警告:kotlin部分返回空字符串
+        return "";
+    }
+    std::u16string s = reinterpret_cast&#x3C;const char16_t*>(env->GetStringChars(jStr, nullptr));
+    if(s.length() == 0) {
+        //警告:kotlin部分返回空字符串
+        return "";
+    }
+    std::string x;
+    utf8::utf16to8(s.begin(), s.end(), std::back_inserter(x));
+    return x;
+}
+
+jstring str2jstring(const char* stra, JNIEnv* env) {
+    if(!stra){
+        //警告:C++部分传入空字符串
+    }
+    std::string str(stra);
+    std::vector&#x3C;unsigned short> utf16line;
+    utf8::utf8to16(str.begin(), str.end(), std::back_inserter(utf16line));
+    auto* c = new jchar[utf16line.size()];
+    for(int i = 0; i&#x3C;utf16line.size(); i++){
+        c[i] = utf16line[i];
+    }
+    return env->NewString((const jchar*)c, (jsize)utf16line.size());
+}
+</code></pre>
+<p>实现思路可参照<a href="https://stackoverflow.com/questions/32205446/getting-true-utf-8-characters-in-java-jni">https://stackoverflow.com/questions/32205446/getting-true-utf-8-characters-in-java-jni</a>
+主要就是如果用jni的转码，转换的是jni修改过的特殊的utf8，所以有几种思路，其中之一就是取utf16编码，然后自己转码</p>
+<p>同时也可以参考谷歌的做法: <a href="https://chromium.googlesource.com/chromium/src/base/+/refs/heads/main/android/jni_string.cc#27">https://chromium.googlesource.com/chromium/src/base/+/refs/heads/main/android/jni_string.cc#27</a></p></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

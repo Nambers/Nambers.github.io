@@ -1,0 +1,260 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>CTF-QuickRef • Eritque Arcus</title><link href="https://ikuyo.dev/ctf-cheatsheet/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/ctf-cheatsheet/">full version</a></header><main><h1>CTF-QuickRef</h1><p>2023-09-24</p><h2>overall useful website/tools</h2>
+<ul>
+<li><a href="https://book.hacktricks.xyz/">hacktricks.xyz</a> reference book</li>
+<li><a href="https://events.ccc.de/">Chaos Communication Congress</a> and <a href="https://defcon.org/">DEFCON</a> yearly talks conference</li>
+<li><a href="https://phrack.org/">phrack</a> magazine</li>
+</ul>
+<p>-- web --</p>
+<ul>
+<li><a href="https://webhook.site/">webhook.site</a> to get request bin</li>
+<li><a href="https://github.com/maurosoria/dirsearch">dirsearch</a> to brute force directory</li>
+<li><a href="https://github.com/internetwache/GitTools">GitTools</a> to pull git repo from public website, if `<code>.git</code>` is exposed</li>
+<li><a href="https://github.com/synacktiv/php_filter_chain_generator">php_filter_chain_generator</a> to generate php filter chain</li>
+<li><a href="https://www.postman.com/">postman</a> to send http requests</li>
+<li><a href="https://portswigger.net/burp/communitydownload">burpsuite</a> to intercept http request packages</li>
+<li><a href="https://www.wireshark.org/">wireshark</a> to capture/analyse network traffic</li>
+<li><a href="https://csp-evaluator.withgoogle.com/">csp evaluator</a> to evaluate CSP</li>
+</ul>
+<p>-- rev --</p>
+<ul>
+<li><a href="https://disasm.pro/">disasm.pro</a> to disassemble bytecode online</li>
+<li><a href="https://github.com/fesh0r/fernflower">fernflower</a> to decompile java bytecode, made by JetBrains</li>
+<li><a href="https://github.com/angr/angr">angr</a> to get solution of input or sth</li>
+<li><a href="https://github.com/Konloch/bytecode-viewer">bytecode-viewer</a> compare different decompilers output side-by-side.</li>
+<li><a href="https://github.com/zyantific/zydis">zydis</a> disassembly windows x86/64 bytecode.</li>
+</ul>
+<p>--misc --</p>
+<ul>
+<li><a href="https://github.com/Z3Prover/z3">z3</a> to find solution under constrains</li>
+<li><a href="https://www.dcode.fr/en">dcode</a> to decode anything</li>
+<li><a href="https://gchq.github.io/CyberChef/">CyberChef</a> combine multiple tools to do sth</li>
+<li><a href="https://pylingual.io/">pylingual</a> decompile pyc file</li>
+<li><a href="https://gist.github.com/stecman/3751ac494795164efa82a683130cabe5#file-marshal-to-pyc-py">Python dump Marshal object/PyCodeObject to bytescode .pyc</a></li>
+<li><a href="https://github.com/NonupleBroken/ExtendMT19937Predictor">ExtendMT19937Predictor</a> Python random number predictor given 624 rounds generated number.</li>
+</ul>
+<p>--forensics / osint --</p>
+<ul>
+<li><a href="https://saucenao.com/">saucenao</a> to search for image source</li>
+<li><a href="https://www.aperisolve.com/">aperisolve.com</a> do stego for image online</li>
+<li><a href="https://29a.ch/photo-forensics/">photo-forensics</a> do stego for image online</li>
+<li><a href="https://github.com/RickdeJager/stegseek">stegseek</a> crack jpeg password</li>
+<li><a href="https://github.com/exiftool/exiftool">exiftool</a> print out EXIF</li>
+<li><a href="https://github.com/soxoj/maigret">maigret</a> to search for social media account, one of forks of `<code>sherlock</code>`</li>
+<li><a href="https://github.com/matthewgao/F5-steganography">F5</a> a common F5 implementation</li>
+<li><a href="https://github.com/sleuthkit/autopsy">autopsy</a> a GUI tool for forensics</li>
+<li><a href="https://github.com/volatilityfoundation/volatility">volatility</a> a CLI tool for forensics memory dump</li>
+<li><a href="https://github.com/zed-0xff/zsteg">zsteg</a> to do stego for PNG/BMP</li>
+<li><a href="https://www.nayuki.io/page/png-file-chunk-inspector">png chunk checker</a></li>
+<li><a href="https://github.com/ReFirmLabs/binwalk">binwalk</a></li>
+<li><a href="https://app.any.run/">app.any.run</a> run anything online for 60s (free account), suitable for malware analysis</li>
+<li><a href="https://www.virustotal.com/">VirusTotal</a> to scan suspicious binary</li>
+</ul>
+<p>-- crypto --</p>
+<ul>
+<li><a href="https://github.com/RsaCtfTool/RsaCtfTool">RsaCtfTool</a> to attack RSA</li>
+<li><a href="https://github.com/cr-marcstevens/hashclash">hashclash</a> for MD5 collision</li>
+<li><a href="https://github.com/hashcat/hashcat">hashcat</a> to attack hash</li>
+<li><a href="https://github.com/bbuhrow/yafu">yafu</a> to factorize number</li>
+<li><a href="https://github.com/openwall/john">John the Ripper jumbo</a> to crack password</li>
+</ul>
+<p>-- pwn --</p>
+<ul>
+<li><a href="https://github.com/slimm609/checksec.sh">checksec.sh</a> to check binary security properties</li>
+<li><a href="https://github.com/hugsy/gef">gef</a> very useful GDB plugin / <a href="https://github.com/cyrus-and/gdb-dashboard">gdb-dashboard</a> Modular visual interface for GDB / <a href="https://pwndbg.re/">pwndbg</a></li>
+<li><a href="https://github.com/Gallopsled/pwntools">pwntools</a> utility for pwn in python</li>
+<li><a href="https://www.shellcheck.net/">shellcheck</a> check fault in shell script</li>
+<li><a href="https://github.com/0vercl0k/rp/">rp</a> fast ROP gadget finder x86/x64/ARM/ARM64</li>
+<li><a href="https://godbolt.org/">compiler explorer</a> Online code to assembly</li>
+<li><a href="http://ref.x86asm.net/geek.html">Opcode and Instruction Reference Home</a> for 32 and 64 bits</li>
+<li><a href="https://hackeradam.com/x86-64-linux-syscalls/">Syscall Reference</a> for 64 bits or <a href="https://blog.rchapman.org/posts/Linux_System_Call_Table_for_x86_64/">Linux_System_Call_Table_for_x86_64</a></li>
+<li><a href="https://github.com/horsicq/Detect-It-Easy/">dectect it easy</a> for detecting binary wrapper</li>
+<li><a href="https://github.com/io12/pwninit">pwninit</a> for fetching `<code>ld</code>` and `<code>libc</code>` for given binary</li>
+<li><a href="https://libc.rip/">libc database</a> given some libc symbols and address, return libc version</li>
+</ul>
+<p>-- purple team --</p>
+<ul>
+<li><a href="https://gtfobins.github.io/">gtfobins</a> to search for binaries that can be used to get root shell under certain conditions, <strong>red team</strong></li>
+<li><a href="https://www.revshells.com/">revshells.com</a> to generate reverse shell code, <strong>red team</strong></li>
+<li><a href="https://github.com/carlospolop/PEASS-ng">PEASS-ng</a> to enumerate windows/linux privilege escalation, <strong>red team</strong></li>
+<li><a href="https://github.com/Pennyw0rth/NetExec">NetExec</a> to scan the network, <strong>red team</strong></li>
+<li><a href="https://github.com/lgandx/Responder">Responder</a> Responder(poisoner)/MultiRelay of many protocols, <strong>red team</strong></li>
+<li><a href="https://github.com/SpecterOps/BloodHound">BloodHunt</a> Active Directory analysis framework, <strong>red team</strong></li>
+<li><a href="https://github.com/skelsec/pypykatz">pypykatz</a> Windows security tools(<a href="https://github.com/gentilkiwi/mimikatz"><em>mimikatz</em></a>) implementation in Python, <strong>red team</strong></li>
+<li><a href="https://github.com/BeichenDream/GodPotato">GodPotato</a> Windows 2012 ~ 2022 privilege escalation, <strong>red team</strong></li>
+<li><a href="https://github.com/BishopFox/sliver">Sliver</a> <strong>red team</strong> framework</li>
+</ul>
+<h2>PWN</h2>
+<h3>ROP</h3>
+<ul>
+<li>If you pop a non-privilege shell by using `<code>system</code>` or sth from a SUID binary, you can do a `<code>setuid(0)</code>` as syscall beforehand to get the privilege shell.</li>
+<li>`<code>__nptl_change_stack_perm</code>` can change stack `<code>NX</code>` permission.</li>
+</ul>
+<h3>leak address</h3>
+<ul>
+<li>Leak `<code>libc</code>`, `<code>ld</code>`, `<code>stack</code>`, `<code>vdso</code>`, `<code>vvar</code>` addresses by an arbitary read: <a href="https://github.com/Nambers/ctf-writeups/blob/main/buckeyeCTF-2024/pwn-sailing_the_c/solve.md">Sailing the C BuckeyeCTF-2024</a>.</li>
+</ul>
+<h3>Disable ASLR temporary</h3>
+<ul>
+<li>`<code>setarch `uname -m` -R [executable]</code>` from <a href="https://stackoverflow.com/questions/5194666/disable-randomization-of-memory-addresses">StackOverFlow</a>.</li>
+</ul>
+<h2>Web</h2>
+<ul>
+<li>add `<code>.</code>` dot at the end of domain to bypass simple check <a href="https://example.com./">example.com.</a></li>
+<li>in CSS use `<code>--x:attr(style)</code>` to assign style values into variable <a href="https://github.com/Nambers/ctf-writeups/blob/main/DiceCTF-Final-2025/web-cuearr/solve.md">cuearr DiceCTF Final 2025</a></li>
+</ul>
+<h3>DOM Clobbering</h3>
+<ul>
+<li><a href="https://blog.arkark.dev/2023/09/21/seccon-quals/#web-blink">blink SECCON CTF 2023</a></li>
+</ul>
+<h3>Cascading</h3>
+<ul>
+<li>`<code>CSS Font Cascading</code>` People can use <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/%40font-face/unicode-range">unicode-range</a> to do cascading.</li>
+<li>`<code>Font side-channel</code>` <a href="https://github.com/Nambers/ctf-writeups/blob/main/buckeyeCTF-2023/web-font_review-hard/solve.md">Font Review BuckeyeCTF 2023</a> - use linguistics to make page overflow in order to leak the flag char by char.</li>
+<li>`<code>STTF</code>` <a href="https://www.secforce.com/blog/new-technique-of-stealing-data-using-css-and-scroll-to-text-fragment-feature/">reference</a>, basically, use `<code>:target</code>` in style in order to send request if the scroll to text fragment part is matched.</li>
+</ul>
+<h3>NoSQL Injection</h3>
+<ul>
+<li>the input is in JSON and use `<code>regex</code>` <a href="https://github.com/Nambers/ctf-writeups/blob/main/buckeyeCTF-2023/web-area_51-easy/solve.md">Area51 BuckeyeCTF 2023</a></li>
+</ul>
+<h3>JWT</h3>
+<ul>
+<li>`<code>RS256</code>` to `<code>HS256</code>` <a href="https://github.com/Nambers/ctf-writeups/blob/main/buckeyeCTF-2023/web-certs-medium/solve.md">certs BuckeyeCTF 2023</a></li>
+</ul>
+<h3>JSDom jail</h3>
+<ul>
+<li><a href="https://github.com/Nambers/ctf-writeups/blob/main/vsCTF-2023/web-Optimized_Admin_Bot/solve.md">Optimized Admin Bot vsCTF 2023</a> `<code>spawnSync</code>` to do RCE, require `<code>process</code>` and `<code>spawn_sync</code>`.</li>
+</ul>
+<h3>CORS bypass</h3>
+<ul>
+<li>`<code>makes-sense ASIS-ctf-qual 2023</code>` use `<code>shadow dom</code>` to let inside `<code>iframe</code>` access `<code>parent</code>`'s `<code>document</code>` by `<code>shadowContainer.attachShadow</code>`. Basically is let `<code>e.source</code>` in `<code>window.onmessage = e=>(e.source == top &#x26;&#x26; e.source.length == 0 ? eval(e.data) : '')</code>` is not undefined.</li>
+</ul>
+<h3>CSP bypass</h3>
+<ul>
+<li><a href="https://book.hacktricks.xyz/pentesting-web/content-security-policy-csp-bypass">hacktricks.xyz</a> check this website for more CSP bypass tricks.</li>
+<li>JS polygots, embed JavaScript code in multiple languages image file. Then use `<code>&#x3C;script charset = "ISO-8859-1" src=url>&#x3C;/script></code>` to call those JavaScript Code. Refers: <a href="https://github.com/Wuelle/js_jpeg_polyglot/">js jpeg polyglot script</a> and <a href="https://portswigger.net/research/bypassing-csp-using-polyglot-jpegs">Bypassing CSP using polyglot JPEGs</a>.</li>
+<li>CSS side-channel, using color made with color-mix to make tab crushed with signal: <a href="https://issues.chromium.org/issues/41490764">issue</a> and <a href="https://gist.github.com/arkark/25129c14de194406d0e6fad15c907ad9#webanother-csp">Another-csp DiceCTF-2024-qual</a></li>
+</ul>
+<h3>JavaScript Jail</h3>
+<ul>
+<li>inside of `<code>function</code>`: use `<code>var process=this.constructor.constructor("return process;")();</code>` to get `<code>process</code>` object. Then use `<code>var require = global.require || global.process.mainModule.constructor._load;</code>`, the script <a href="https://gist.github.com/CapacitorSet/c41ab55a54437dcbcb4e62713a195822">here <em>spawnSync.js</em></a>, or even `<code>this.require</code>` to get RCE.</li>
+</ul>
+<h2>Misc</h2>
+<h3>find solution under constrains</h3>
+<p>Use `<code>z3-solver</code>`, e.g. <a href="https://github.com/Nambers/ctf-writeups/blob/main/hack-a-sat-qual-2023/based_emoji%20(late)/solve.md">based emoji hackasat qual 2023</a></p>
+<h3>python jail / pyjail</h3>
+<ul>
+<li><a href="https://github.com/Nambers/ctf-writeups/blob/main/crewCTF-2023/MISC-starship-1/solution.md">starship CrewCTF 2023</a> character limit: `<code>@^_":,.</code>` and acsii letters; type: `<code>@__build_class__.__self__.exec\r@__build_class__.__self__.input\rclass\x0cx:pass</code>`.</li>
+<li><a href="https://github.com/Nambers/ctf-writeups/blob/main/BxMCTF-23/Pwn-Bonus_The_Revenge_of_Checkpass_1/solve.md">Bonus_The_Revenge_of_Checkpass_1 BxMCTF 2023</a> `<code>eval(inp, {'__builtins__': None}, None)</code>`; type: `<code>().__class__.__bases__[0].__subclasses__()</code>`.</li>
+<li><a href="https://github.com/Nambers/ctf-writeups/blob/main/BxMCTF-23/Web-Username_Decorator/solve.md">Username_Decorator BxMCTF 2023</a> Flask escape; type: `<code>().__class__.__bases__[0].__subclasses__()</code>`.</li>
+<li><a href="https://github.com/uclaacm/lactf-archive/blob/main/2025/misc/sneckos-lair/solve.txt">Sneckos-lair laCTF 2025</a> obtain function with `<code>__code__</code>` attribute by `<code>type</code>` <a href="https://docs.python.org/3.14/library/typing.html">type alias</a> without ability to define function and access to builtins.</li>
+<li>`<code>'f{32:c}'</code>` can format an int to char (equalivant to `<code>chr(32)</code>`).</li>
+<li><a href="https://jia.je/ctf-writeups/misc/pyjail/jailctf-2025-impossible.html">impossible JailCTF 2025</a> abuse `<code>[[]for[a]in[b]]</code>` like `<code>[[] for math.asin in [os.system]]</code>` little trick to assign without using `<code>=</code>` (equiv to `<code>math.asin = os.system</code>`) or `<code>[[[help[quit[[]]]]for[quit.__class__.__getitem__]in[[input]]]for[help.__class__.__getitem__]in[[eval]]]</code>`.</li>
+<li><a href="https://github.com/mirelgigel/writeupjailctf?tab=readme-ov-file#challenge-calc-defanged">calc defanged JailCTF 2025</a> using `<code>type()</code>`, e.g. `<code>type('',(),{'__repr__':lambda*a:next(open('flag.txt'))})()</code>`.</li>
+<li><a href="https://github.com/UofTCTF/uoftctf-2024-chals-public/blob/master/Jail/zero/solve/writeup.md">Zero uoftctf-2024</a> use other fonts to bypass alphabet filter (e.g. use Italic alphabet from <a href="https://lingojam.com/ItalicTextGenerator">ItalicTextGenerator</a> and use long underline like `<code>＿𝘤𝘭𝘢𝘴𝘴＿</code>`).</li>
+<li>Using boolean short circuit for side-channel. We all know `<code>and</code>` or `<code>or</code>` will short circuit but somehow `<code>&#x3C;</code>` and `<code>></code>` will as well: `<code>"Aa" > "Aa" > 0</code>` will be `<code>False</code>` but `<code>"Ab" > "Aa" > 0</code>` will raise an exception about `<code>typeError</code>` (so do other comparators).</li>
+<li>PWN pyjail
+<ul>
+<li>use `<code>ctype</code>` to override the definition of function (e.g. `<code>os._exit</code>`) `<code>diligent-auditor DiceCTF-2024-qual</code>`</li>
+<li>use <a href="https://bugs.python.org/issue43838">this behavior</a> to do PWN `<code>IRS DiceCTF-2024-qual</code>`</li>
+<li>use UAF in field like <a href="https://github.com/python/cpython/issues/91153">issues#91153</a> <a href="https://github.com/Nambers/python-audit_hook_head_finder/">audit hook POC</a></li>
+</ul>
+</li>
+<li>use `<code>vars()</code>` and `<code>|=</code>` to add functions into globals(concat two dictionaries): `<code>x=vars();x|=vars(list)</code>`</li>
+<li>use `<code>match</code>` to get member method or properties <a href="https://peps.python.org/pep-0636/#adding-a-ui-matching-objects">pep-0636</a>: `<code>cast dict(items=items1): print(items1())</code>`</li>
+<li>use `<code>gc</code>` module to get locals inside function or deleted object</li>
+</ul>
+<h2>Rev</h2>
+<ul>
+<li>Check binary(e.g. firmware without magic number) is 32-bit or 64-bit before trying decompile ._.</li>
+</ul>
+<h3>Angr to find solution for input</h3>
+<ul>
+<li><a href="https://github.com/Nambers/ctf-writeups/blob/main/WolvCTF-2023/Reverse-Homework_Help-Easy-Medium/solve.md">Homework Help WolvCTF 2023</a></li>
+<li><a href="https://github.com/Nambers/ctf-writeups/blob/main/buckeyeCTF-2022/rev-Angry-easy/solve.md">Angry BuckeyeCTF 2022</a></li>
+</ul>
+<h2>Hardware Mitigations / Attack</h2>
+<h3>x86/64</h3>
+<ul>
+<li>Control-flow integrity:
+<ul>
+<li>Indirect Branch Tracking (IBT): put `<code>endbr32</code>`/`<code>endbr64</code>` in every target PC of indirect branch</li>
+<li>Shadow Stack (SS): push return address into another stack and check consistency when return</li>
+</ul>
+</li>
+<li>Speculation Mitigations, for e.g. <a href="https://meltdownattack.com/">Spectre Attack</a>
+<ul>
+<li>Indirect Branch Restricted Speculation (<a href="https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/technical-documentation/indirect-branch-restricted-speculation.html">IBRS</a>)</li>
+<li>Indirect Branch Predictor Barrier (<a href="https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/technical-documentation/indirect-branch-predictor-barrier.html">IBPB</a>)</li>
+</ul>
+</li>
+</ul>
+<h3>ARM</h3>
+<ul>
+<li>Control-flow integrity:
+<ul>
+<li>Branch Target Identification (<a href="https://newsroom.arm.com/blog/pac-bti">BTI</a> since Armv8.5-A)</li>
+<li>Pointer Authentication (<a href="https://learn.arm.com/learning-paths/servers-and-cloud-computing/pac/pac/">PAC</a> since Armv8.3-A): sign the address and put the signature in high address space of the pointer
+<ul>
+<li><a href="https://pacmanattack.com/">PACMAN Attack</a>: use <a href="https://meltdownattack.com/">Spectre Attack</a> to sniff the correct signature</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Memory integrity:
+<ul>
+<li>Memory Tagging Extension (<a href="https://newsroom.arm.com/blog/memory-safety-arm-memory-tagging-extension">MTE</a> since Armv8.5):</li>
+</ul>
+</li>
+<li>Speculation Mitigations, for e.g. <a href="https://meltdownattack.com/">Spectre Attack</a>
+<ul>
+<li>Speculative Store Bypass Safe (SSBS)</li>
+</ul>
+</li>
+</ul></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>python一键下载与替换hexo博客里的图片地址 • Eritque Arcus</title><link href="https://ikuyo.dev/2021/03/31/python%E4%B8%80%E9%94%AE%E4%B8%8B%E8%BD%BD%E4%B8%8E%E6%9B%BF%E6%8D%A2hexo%E5%8D%9A%E5%AE%A2%E9%87%8C%E7%9A%84%E5%9B%BE%E7%89%87%E5%9C%B0%E5%9D%80/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2021/03/31/python%E4%B8%80%E9%94%AE%E4%B8%8B%E8%BD%BD%E4%B8%8E%E6%9B%BF%E6%8D%A2hexo%E5%8D%9A%E5%AE%A2%E9%87%8C%E7%9A%84%E5%9B%BE%E7%89%87%E5%9C%B0%E5%9D%80/">full version</a></header><main><h1>python一键下载与替换hexo博客里的图片地址</h1><p>2021-03-31</p><p>要求是在hexo博客里的图片地址都是网络地址, 然后把图片下载到本地, 然后替换掉原来的网络地址</p>
+<pre><code class="language-python"># -*- coding: utf-8 -*-
+# @Time: 2021/3/31
+# @Update: 2024/02/09
+# @Author: Eritque arcus
+# @File: downloadImage.py
+import mimetypes, os, pathlib, re, requests
+
+if __name__ == '__main__':
+    p = pathlib.Path("blog/source")
+    image_p = p / "images"
+    post_p = p / "_posts"
+    if not post_p.exists():
+        print(f"{post_p.absolute()} noy found")
+        exit(1)
+    else:
+        os.chmod(post_p, 0o755)
+    image_p.mkdir(exist_ok=True)
+    os.chmod(p, 0o755)
+    # 循环目录下每一个.md文件
+    post_p.glob("*.md")
+    for file in post_p.glob("*.md"):
+        print(file)
+        # 以utf8编码读取
+        f = open(file, "r", encoding='utf8', errors='ignore')
+        i = 0
+        content = f.read()
+        f.close()
+        # 匹配markdown中的图片 即 ![tag](url)
+        for text in re.findall(r"\!\[[^\s].*\]\([a-zA-z]+:\/\/[^\s]*\)", content):
+            print(text)
+            # 提取tag内容
+            tag = re.findall(r"\!\[[^\s].*\](?=\([a-zA-z]+:\/\/[^\s]*\))", text)[0]
+            # 提取url内容
+            urldata = re.findall(r"(?&#x3C;=\!\[[^\s].*\])\([a-zA-z]+:\/\/[^\s]*\)", text)[0]
+            # 去掉括号
+            u = urldata[1:len(urldata) - 1]
+            # 提取当前文章的名字加上编号即为图片名字
+            name = file.name + "-" + str(i)
+            # 获取图片
+            response = requests.get(u)
+            # 取请求头content-type属性获取扩展名如.png/.jpg
+            content_type = response.headers['content-type']
+            extension = mimetypes.guess_extension(content_type)
+            # 请求返回内容
+            img = response.content
+            # 写入图片文件
+            with open(image_p / (name + extension), 'wb') as f:
+                f.write(img)
+            f.close()
+            # 新引用地址
+            new_u = "/images/" + name + extension
+            # 替换原文
+            content = content.replace(text, tag + "(" + new_u + ")")
+            i += 1
+        # 写入文章文件
+        f = open(file, "w", encoding="utf8")
+        f.write(content)
+        f.close()
+</code></pre></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

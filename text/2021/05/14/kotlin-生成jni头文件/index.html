@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>kotlin-生成jni头文件 • Eritque Arcus</title><link href="https://ikuyo.dev/2021/05/14/kotlin-%E7%94%9F%E6%88%90jni%E5%A4%B4%E6%96%87%E4%BB%B6/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2021/05/14/kotlin-%E7%94%9F%E6%88%90jni%E5%A4%B4%E6%96%87%E4%BB%B6/">full version</a></header><main><h1>kotlin-生成jni头文件</h1><p>2021-05-14</p><h2>问题</h2>
+<p>最近在用kotlin写jni，但是生成头文件的时候遇到了些问题。
+首先 javah 在java >= 1.9 就被取消用javac -h代替，但是javac对kotlin不适用，kotlinc也没有 -h 这个生成头文件的选项。</p>
+<h2>解决方法</h2>
+<p>在 StackOverflow 论坛找到了个解决方案，那个人提供了一个gradle task，大概原理是先用complieKotlin任务(或kotlinc)生成class字节码，再用javac编译回java文件，然后再调用javac -h 针对那个java文件生成jni头文件，我稍微修复了下，然后迁移到gradle kotlin dsl(就kts脚本)，代码在下面。</p>
+<h2>使用方法</h2>
+<p>复制到build.gradle.kts的最外层就可以了，然后sync一下gradle，然后在gradle task里的build分类下就有generate jniheader这个任务了，<a href="https://stackoverflow.com/a/65661275/14646226">StackOverflow原贴地址https://stackoverflow.com/a/65661275/14646226</a></p>
+<p>需要改下代码里的`<code>inputs.dir("src/main/kotlin")</code>`到你的kt源码文件夹, `<code>outputs.dir("src/main/generated/jni")</code>`到你想的输出文件夹</p>
+<h2>代码</h2>
+<pre><code class="language-kotlin">val generateJniHeaders: Task by tasks.creating {
+    group = "build"
+    dependsOn(tasks.getByName("compileKotlin"))
+
+    // For caching
+    inputs.dir("src/main/kotlin")
+    outputs.dir("src/main/generated/jni")
+
+    doLast {
+        val javaHome = org.gradle.internal.jvm.Jvm.current().javaHome
+        val javap = javaHome.resolve("bin").walk().firstOrNull { it.name.startsWith("javap") }?.absolutePath ?: error("javap not found")
+        val javac = javaHome.resolve("bin").walk().firstOrNull { it.name.startsWith("javac") }?.absolutePath ?: error("javac not found")
+        val buildDir = file("build/classes/kotlin/main")
+        val tmpDir = file("build/tmp/jvmJni").apply { mkdirs() }
+
+        val bodyExtractingRegex = """^.+\Rpublic \w* ?class ([^\s]+).*\{\R((?s:.+))\}\R$""".toRegex()
+        val nativeMethodExtractingRegex = """.*\bnative\b.*""".toRegex()
+
+        buildDir.walkTopDown()
+            .filter { "META" !in it.absolutePath }
+            .forEach { file ->
+                if (!file.isFile) return@forEach
+
+                val output = com.gradle.publish.plugin.dep.org.apache.commons.io.output.ByteArrayOutputStream().use {
+                    project.exec {
+                        commandLine(javap, "-private", "-cp", buildDir.absolutePath, file.absolutePath)
+                        standardOutput = it
+                    }.assertNormalExitValue()
+                    it.toString()
+                }
+
+                val (qualifiedName, methodInfo) = bodyExtractingRegex.find(output)?.destructured ?: return@forEach
+
+                val lastDot = qualifiedName.lastIndexOf('.')
+                val packageName = qualifiedName.substring(0, lastDot)
+                val className = qualifiedName.substring(lastDot+1, qualifiedName.length)
+
+                val nativeMethods =
+                    nativeMethodExtractingRegex.findAll(methodInfo).mapNotNull { it.groups }.flatMap { it.asSequence().mapNotNull { group -> group?.value } }.toList()
+                if (nativeMethods.isEmpty()) return@forEach
+
+                val source = buildString {
+                    appendLine("package $packageName;")
+                    appendLine("public class $className {")
+                    for (method in nativeMethods) {
+                        if ("()" in method) appendLine(method)
+                        else {
+                            val updatedMethod = StringBuilder(method).apply {
+                                var count = 0
+                                var i = 0
+                                while (i &#x3C; length) {
+                                    if (this[i] == ',' || this[i] == ')') insert(i, " arg${count++}".also { i += it.length + 1 })
+                                    else i++
+                                }
+                            }
+                            appendLine(updatedMethod)
+                        }
+                    }
+                    appendLine("}")
+                }
+                val outputFile = tmpDir.resolve(packageName.replace(".", "/")).apply { mkdirs() }.resolve("$className.java").apply { delete() }.apply { createNewFile() }
+                outputFile.writeText(source)
+
+                project.exec {
+                    commandLine(javac, "-h", "src/main/generated/jni", outputFile.absolutePath)
+                }.assertNormalExitValue()
+            }
+    }
+}
+</code></pre>
+<h2>gradle task位置截图</h2>
+<p><a href="/_astro/kotlin-%E7%94%9F%E6%88%90jni%E5%A4%B4%E6%96%87%E4%BB%B6.md-0.kboNoMOc_cxo8h.webp">[image: gradle task]</a></p></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Arch Yafu2 安装指南 • Eritque Arcus</title><link href="https://ikuyo.dev/2023/07/25/Arch-%E5%AE%89%E8%A3%85-Yafu2/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2023/07/25/Arch-%E5%AE%89%E8%A3%85-Yafu2/">full version</a></header><main><h1>Arch Yafu2 安装指南</h1><p>2023-07-25</p><blockquote>
+<p>> YAFU is the result of an ongoing hobby project to understand how to factor large integers, and how to factor them fast.</p>
+</blockquote>
+<p><strong>参考:</strong> <a href="https://www.mersenneforum.org/showthread.php?p=634890">How I install YAFU version 2 onto my Ubuntu Machines by EdH</a>
+<strong>Yafu2 官方 thread:</strong> <a href="https://www.mersenneforum.org/showthread.php?t=26681">YAFU 2.0</a></p>
+<h2>0. 前置依赖</h2>
+<p>先准备一个空文件夹, 为了方便依赖和yafu2本体装在一个文件夹下</p>
+<h3>0.1 GMP</h3>
+<ol>
+<li>找到 <a href="https://gmplib.org/download/gmp">https://gmplib.org/download/gmp</a> 下最新版本并下载(比如我现在是 `<code>v6.2.1</code>`)</li>
+<li>解压改名</li>
+<li>`<code>./configure</code>`和`<code>make</code>`</li>
+</ol>
+<pre><code class="language-bash">wget https://gmplib.org/download/gmp/gmp-6.2.1.tar.bz2
+tar jxvf gmp-6.2.1.tar.bz2
+mv gmp-6.2.1 gmp
+cd gmp
+./configure
+make
+sudo make install
+make check
+</code></pre>
+<h3>0.2 GMP-ECM</h3>
+<ol>
+<li>找到 <a href="https://gitlab.inria.fr/zimmerma/ecm/-/releases">https://gitlab.inria.fr/zimmerma/ecm/-/releases</a> 的最新 release (现在是 `<code>v7.0.5</code>`) 然后复制他的下载链接(`<code>ecm-x.y.z.tar.gz</code>`)并下载</li>
+<li>解压改名</li>
+<li>`<code>configure</code>` 和 `<code>make</code>`</li>
+</ol>
+<pre><code class="language-bash">wget https://gitlab.inria.fr/zimmerma/ecm/uploads/89f6f0d65d3e980cef33dc922004e4b2/ecm-7.0.5.tar.gz
+tar zxvf ecm-7.0.5.tar.gz
+mv ecm-7.0.5 gmp-ecm
+cd gmp-ecm
+./configure
+make
+sudo make install
+make check
+</code></pre>
+<h3>0.3 msieve</h3>
+<ol>
+<li>找到 <a href="https://sourceforge.net/projects/msieve/files/msieve">https://sourceforge.net/projects/msieve/files/msieve</a> 的最新版本 (现在是 `<code>v1.53</code>`) 然后下载源码 (`<code>msievexyz_src.tar.gz</code>`或者`<code>msievexyz.tar.gz</code>`)</li>
+<li>解压改名和`<code>make</code>`</li>
+</ol>
+<pre><code class="language-bash">wget https://sourceforge.net/projects/msieve/files/msieve/Msieve%20v1.53/msieve153_src.tar.gz/download
+tar zxvf download
+mv msieve-1.53 msieve
+cd msieve
+make all
+</code></pre>
+<h3>0.4 ytools</h3>
+<ol>
+<li>git clone</li>
+<li>改 Makefile:<br>
+`<code>CC = gcc-7.3.0</code>` => `<code>CC = gcc</code>`</li>
+<li>`<code>make</code>`</li>
+</ol>
+<pre><code class="language-bash">git clone git@github.com:bbuhrow/ytools.git # or git clone https://github.com/bbuhrow/ytools
+cd ytools
+vim Makefile
+make
+</code></pre>
+<h3>0.5 ysieve</h3>
+<ol>
+<li>git clone</li>
+<li>`<code>make</code>`</li>
+</ol>
+<pre><code class="language-bash">git clone git@github.com:bbuhrow/ysieve.git # or git clone https://github.com/bbuhrow/ysieve
+cd ysieve
+make
+</code></pre>
+<h2>1. 安装 Yafu2</h2>
+<ol>
+<li>
+<p>git clone `<code>git clone git@github.com:bbuhrow/yafu.git</code>`</p>
+</li>
+<li>
+<p>修改 Makefile:</p>
+<pre><code class="language-makefile">INC += -I../gmp_install/gmp-6.2.0/include
+LIBS += -L../gmp_install/gmp-6.2.0/lib
+
+INC += -I../ecm_install/include/
+LIBS += -L../ecm_install/lib/
+</code></pre>
+<p>to</p>
+<pre><code class="language-makefile">INC += -I/usr/local/include/
+LIBS += -L/usr/local/include/
+
+#INC += -I../ecm_install/include/
+#LIBS += -L../ecm_install/lib/
+</code></pre>
+</li>
+<li>
+<p>执行 `<code>lscpu</code>` 主要看核数和那些 cpu flag</p>
+</li>
+<li>
+<p>修改 `<code>yafu.ini</code>`</p>
+<pre><code class="language-ini">% threads=1
+ggnfs_dir=..\..\ggnfs-bin\x64\
+ecm_path=..\..\gmp-ecm\bin\mingw\ecm.exe
+</code></pre>
+<p>to</p>
+<pre><code class="language-ini">threads=&#x3C;# CPU 数量>
+ggnfs_dir=../ggnfs/bin/
+ecm_path=/usr/local/bin/ecm
+</code></pre>
+</li>
+</ol>
+<p>这里 `<code>ggnfs_dir</code>` 没装也没问题</p>
+<ol>
+<li>[可选] 可以在下一步的 make 命令加上那些 CPU flag, 比如 `<code>make NFS=1 USE_SSE41=1 USEAVX2=1</code>`, 不过这也可能导致问题, 我电脑上就只能编 `<code>NFS=1</code>`</li>
+<li>`<code>make NFS=1</code>`</li>
+</ol>
+<h2>2 Troubleshooting</h2>
+<h3>2.1 `<code>SIQS.c:2448: undefined reference to 'nextRoots_32k_avx2_intrin'</code>`</h3>
+<p>因为没有清理之前不同 flag 编译结果导致的, 在下一次 `<code>make</code>` 前执行 `<code>make clean</code>` + 那些 flag 就行</p>
+<h3>2.2 msieve 找不到 gzlib function</h3>
+<p>具体日志如下:</p>
+<pre><code class="language-log">/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_open':
+savefile.c:(.text+0x132): undefined reference to `gzopen64'
+/usr/bin/ld: savefile.c:(.text+0x23e): undefined reference to `gzopen64'
+/usr/bin/ld: savefile.c:(.text+0x269): undefined reference to `gzopen64'
+/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_close':
+savefile.c:(.text+0x311): undefined reference to `gzclose'
+/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_write_line':
+savefile.c:(.text+0x3f9): undefined reference to `gzputs'
+/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_flush':
+savefile.c:(.text+0x46c): undefined reference to `gzputs'
+/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_eof':
+savefile.c:(.text+0x339): undefined reference to `gzeof'
+/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_read_line':
+savefile.c:(.text+0x39c): undefined reference to `gzgets'
+/usr/bin/ld: ../msieve//libmsieve.a(savefile.o): in function `savefile_rewind':
+savefile.c:(.text+0x499): undefined reference to `gzrewind'
+</code></pre>
+<p>在 yafu 的 Makefile 里面加上 `<code>LIBS+= -lc -lz</code>`</p></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Arch Win11 Dualboot 手动重建 EFI 分区 • Eritque Arcus</title><link href="https://ikuyo.dev/2023/11/23/Arch-dualboot-efi/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2023/11/23/Arch-dualboot-efi/">full version</a></header><main><h1>Arch Win11 Dualboot 手动重建 EFI 分区</h1><p>2023-11-23</p><blockquote>
+<p>> 前情提要: 硬盘上已经有 Windows 11 和 ArchLinux 两个系统, 因为 Windows 自带的 EFI 只有 100MB 塞不下，所以我直接把他给格式化了, 现在需要重新建立引导.<br>
+但是我的 `<code>os-prober</code>` 无法识别 Windows 11 然后他每次跑卡住了, 所以我准备手写 grub<br>
+我的磁盘分区表都是 `<code>GPT</code>`<br>
+下面命令我都不会写 `<code>sudo</code>`, 需要自己加上就好了</p>
+</blockquote>
+<p>TODO:</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled> Arch 用 chainloader 引导</li>
+</ul>
+<h2>0. 准备</h2>
+<ul>
+<li>Arch 安装盘</li>
+<li>一个 Windows PE 盘, 我是刷的 <a href="https://www.hirensbootcd.org/">Hiren's BootCD PE</a>, 可以想办法进 Arch 里面(通过 `<code>arch-chroot</code>`) 然后用下面的方法刷</li>
+<li>硬盘还有 300MB 左右的空间分一个独立的 EFI 分区, 位置无所谓, 我上放在 ArchLinux 的分区前</li>
+</ul>
+<h3>0.0 刷 Hiren's BootCD PE</h3>
+<ol start="0">
+<li>在 ArchLinux 中</li>
+<li>下载 <a href="https://www.hirensbootcd.org/">Hiren's BootCD PE</a> 的 ISO</li>
+<li>格式化一个 U 盘:
+<ol>
+<li>先用 `<code>lsblk</code>` 看 USB 的标识, 假设是 `<code>/dev/sdb</code>`</li>
+<li>用 `<code>cfdisk /dev/sdb</code>` 把里面的都删除了, 然后写入新分区</li>
+<li>用 `<code>mkfs.fat -F 32 /dev/sdb</code>` 格式化成 FAT32</li>
+<li>用 `<code>sudo dd bs=4M if=HBCD_PE_x64.iso of=/dev/sdb conv=fsync oflag=direct status=progress</code>` 烧录 ISO</li>
+</ol>
+</li>
+</ol>
+<h3>0.1 格式化 EFI 分区</h3>
+<ol>
+<li>在 ArchLinux 中</li>
+<li>用 `<code>lsblk</code>` 看 EFI 分区的标识, 假设是 `<code>/dev/nvme0n1</code>` 下</li>
+<li>用 `<code>cfdisk /dev/nvme0n1</code>` 在里面分一个 300MB 左右的 EFI 分区</li>
+<li>用 `<code>mkfs.fat -F 32 /dev/nvme0n1p7</code>` 格式化 EFI 分区成 FAT32 (或者不用 `<code>-F 32</code>` 格式化成 FAT16 也行)</li>
+</ol>
+<h2>1. 重建 Arch 引导</h2>
+<ol>
+<li>
+<p>在 ArchLinux 中</p>
+</li>
+<li>
+<p>用 `<code>mount /dev/nvme0n1p7 /boot</code>` 挂载 EFI 分区, 如果还没挂载</p>
+</li>
+<li>
+<p>`<code>grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB</code>` 来装 `<code>grub</code>` 文件, 参考 <a href="https://wiki.archlinux.org/title/GRUB#Installation_2">ArchWiki</a></p>
+<ul>
+<li>会在 `<code>/boot/grub</code>` 下创建 `<code>grub</code>` 文件夹</li>
+</ul>
+</li>
+<li>
+<p>`<code>pacman -S linux intel-ucode</code>` 把内核和 ucode 的 img 都写入到 EFI 分区 (如果不是 intel 的就装对应 ucode, 然后你要是用 `<code>linux-lts</code>` 也可以装 `<code>linux-lts</code>`)</p>
+<ul>
+<li>会在 `<code>/boot</code>` 下创建 `<code>intel-ucode.img</code>`, `<code>vmlinuz-linux</code>`, `<code>initramfs-linux.img</code>` 和 `<code>initramfs-linux-fallback.img</code>`</li>
+</ul>
+</li>
+<li>
+<p>记得把 `<code>/etc/default/grub</code>` 里的 `<code>GRUB_DISABLE_OS_PROBER="false"</code>` 给注释掉, 因为我们不打算用 `<code>os-prober</code>`</p>
+</li>
+<li>
+<p>进入 `<code>/etc/grub.d/</code>` 下, 用 `<code>cp 40_custom 10_linux</code>` 复制一份 (前面的数字 10 是优先级, 10 会在 grub menu 中显示在 40 的前面, 后面的 linux 是名字可以随便取)</p>
+</li>
+<li>
+<p>`<code>cat /etc/fstab</code>` 看一下 EFI 分区和 ArchLinux 分区的 UUID, 假设是 `<code>1111-A1B2</code>` 和 `<code>11111111-1111-1111-1111-111111111111</code>`</p>
+</li>
+<li>
+<p>编辑 `<code>/etc/grub.d/10_linux</code>`, 改成</p>
+<pre><code class="language-sh">#!/bin/sh
+exec tail -n +3 $0
+# This file provides an easy way to add custom menu entries.  Simply type the
+# menu entries you want to add after this comment.  Be careful not to change
+# the 'exec tail' line above.
+menuentry "Arch" {
+        insmod part_gpt
+        insmod fat
+        insmod ext2
+        insmod gzio
+        set root='&#x3C;EFI DISK PARTISION ID>'
+        search --no-floppy --fs-uuid --set=root &#x3C;EFI UUID>
+        linux /vmlinuz-linux root=UUID=&#x3C;ARCH UUID> rw loglevel=3
+        initrd /intel-ucode.img /initramfs-linux.img
+}
+</code></pre>
+<p>其中 `<code>&#x3C;EFI DISK PARTISION ID></code>` 是 EFI 分区的硬盘表达 (一般来说不准没什么用, 因为如果你插入了其他 USB, 他硬盘顺序就乱了) 比如在 `<code>lsblk</code>` 下 `<code>/dev/nvme0n1</code>` 是第一个磁盘, `<code>/dev/nvme0n1p7</code>` 就代表第7块扇区, 所以他的表达就是 `<code>'hd1,7'</code>` 或者 `<code>'hd1,gpt7'</code>` 或者 `<code>(hd1,gpt7)</code>`; `<code>&#x3C;EFI UUID></code>` 是 EFI 分区的 UUID; `<code>&#x3C;ARCH UUID></code>` 是 ArchLinux 分区的 UUID<br>
+`<code>/vmilinuz-linux</code>` 是内核文件, `<code>/intel-ucode.img</code>` 是 ucode 文件, `<code>/initramfs-linux.img</code>` 是内核镜像文件, 他们都在 `<code>/boot</code>` 下 (在 #1.3 中安装)
+填入后就像:</p>
+<pre><code class="language-sh">#!/bin/sh
+exec tail -n +3 $0
+# This file provides an easy way to add custom menu entries.  Simply type the
+# menu entries you want to add after this comment.  Be careful not to change
+# the 'exec tail' line above.
+menuentry "Arch" {
+        insmod part_gpt
+        insmod fat
+        insmod ext2
+        insmod gzio
+        set root='hd1,gpt7'
+        search --no-floppy --fs-uuid --set=root 1111-A1B2
+        linux /vmlinuz-linux root=UUID=11111111-1111-1111-1111-111111111111 rw loglevel=3
+        initrd /intel-ucode.img /initramfs-linux.img
+}
+</code></pre>
+</li>
+<li>
+<p>`<code>grub-mkconfig -o /boot/grub/grub.cfg</code>` 生成 `<code>grub.cfg</code>`</p>
+</li>
+<li>
+<p>到目前为止, ArchLinux 的引导就重建好了</p>
+</li>
+</ol>
+<h2>2. 重建 Windows 引导</h2>
+<ol start="0">
+<li>在 Windows PE 中</li>
+<li>`<code>diskpart</code>` 进入磁盘管理</li>
+<li>参考之前看的 EFI 分区的位置, 选中 EFI 分区, 假设是 `<code>hd1,gpt7</code>`, 就 `<code>select disk 1</code>` 然后 `<code>select partition 7</code>`</li>
+<li>`<code>assign</code>` 把 EFI 分区挂载</li>
+<li>进资源管理器看 EFI 的盘符, 假设是 `<code>E:</code>`</li>
+<li>进控制台, `<code>bcdboot C:\Windows /s E: /f UEFI</code>` 重建引导</li>
+<li>进挂载的 EFI 分区, 里面应该有 `<code>/EFI/Microsoft/Boot</code>`, 然后下面都是 Windows 的引导文件</li>
+<li>目前为止, Windows 的引导就重建好了</li>
+</ol>
+<h2>3. 重建 grub 引导 Windows</h2>
+<ol start="0">
+<li>
+<p>在 ArchLinux 中</p>
+</li>
+<li>
+<p>`<code>mount /dev/nvme0n1p7 /boot</code>` 挂载 EFI 分区, 如果还没挂载</p>
+</li>
+<li>
+<p>`<code>cp /etc/grub.d/10_linux /etc/grub.d/10_windows</code>` 复制一份</p>
+</li>
+<li>
+<p>修改 `<code>/etc/grub.d/10_windows</code>` 为</p>
+<pre><code class="language-sh">#!/bin/sh
+exec tail -n +3 $0
+# This file provides an easy way to add custom menu entries.  Simply type the
+# menu entries you want to add after this comment.  Be careful not to change
+# the 'exec tail' line above.
+menuentry "Windows 11" {
+        insmod part_gpt
+        insmod fat
+        # set root=&#x3C;EFI DISK PARTITION ID> # manually set root
+        # or search
+        search --no-floppy --fs-uuid --set=root &#x3C;EFI UUID>
+        insmod chain
+        chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+        boot
+} 
+</code></pre>
+<p>其中 `<code>&#x3C;EFI DISK PARTITION ID></code>` 是 EFI 分区的硬盘表达; `<code>&#x3C;EFI UUID></code>` 是 EFI 分区的 UUID<br>
+`<code>/EFI/Microsoft/Boot/bootmgfw.efi</code>` 是第2节中 Windows PE 安装的引导文件<br>
+填入后就像:</p>
+<pre><code class="language-sh">#!/bin/sh
+exec tail -n +3 $0
+# This file provides an easy way to add custom menu entries.  Simply type the
+# menu entries you want to add after this comment.  Be careful not to change
+# the 'exec tail' line above.
+menuentry "Windows 11" {
+        insmod part_gpt
+        insmod fat
+        # set root='hd1,gpt7' # manually set root
+        # or search
+        search --no-floppy --fs-uuid --set=root 1111-A1B2
+        insmod chain
+        chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+        boot
+}
+</code></pre>
+</li>
+<li>
+<p>`<code>grub-mkconfig -o /boot/grub/grub.cfg</code>` 生成 `<code>grub.cfg</code>`</p>
+</li>
+<li>
+<p>到目前为止, grub 的引导就重建好了</p>
+</li>
+</ol>
+<h2>4. Security Boot</h2>
+<h3>4.1 第一次签名</h3>
+<blockquote>
+<p>> 参考: <a href="https://web.archive.org/web/20250222202143/https://www.reddit.com/r/archlinux/comments/10pq74e/my_easy_method_for_setting_up_secure_boot_with/">https://web.archive.org/web/20250222202143/https://www.reddit.com/r/archlinux/comments/10pq74e/my_easy_method_for_setting_up_secure_boot_with/</a> 和 <a href="https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot#Assisted_process_with_sbctl">https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot#Assisted_process_with_sbctl</a></p>
+</blockquote>
+<ol start="0">
+<li>
+<p>进 BIOS 界面关闭安全启动, 清除平台安全密钥</p>
+</li>
+<li>
+<p>安装 `<code>sbctl</code>`, 然后检查 `<code>sbctl status</code>` 应该是 Setup Mode Enabled</p>
+</li>
+<li>
+<p>`<code>sudo sbctl create-keys</code>` 和 `<code>sudo sbctl enroll-keys -m</code>`</p>
+</li>
+<li>
+<p>`<code>sudo sbctl verify</code>` 能看到有很多 Boot 文件没有被签名, 可以用</p>
+<pre><code class="language-python">import re
+import os
+import subprocess
+
+
+if __name__ == "__main__":
+    inp = subprocess.run(
+        ["sudo", "sbctl", "verify"], capture_output=True, text=True, check=True
+    ).stdout
+
+    pattern = r"✗ (.+?) is not signed"
+    unsigned_files = re.findall(pattern, inp)
+    for file in unsigned_files:
+        print(file)
+    print(f"Total unsigned files: {len(unsigned_files)}")
+    input("Press Enter to sign...")
+    for file in unsigned_files:
+        os.system(f"sudo sbctl sign -s {file}")
+
+</code></pre>
+</li>
+<li>
+<p>然后再运行 `<code>sudo sbctl verify</code>` 应该是全签名的, 忽略 header 报错</p>
+</li>
+<li>
+<p>重启然后开启安全启动即可</p>
+</li>
+</ol>
+<h3>4.2 重新签名</h3>
+<p>重新签名相对来说要多一步, 即使用 `<code>pesign --remove-signature</code>` 删除旧签名再签名. 在执行以下步骤前确保准备好了救援/安装U盘, 我在操作时遇到了 windows 蓝屏报错签名无法验证, 只能去救援盘用 `<code>bcdboot</code>` 重新生成一份引导, 然后再次签名.</p>
+<ol start="0">
+<li>
+<p>进 BIOS 界面关闭安全启动, 清除平台安全密钥</p>
+</li>
+<li>
+<p>安装 `<code>sbctl</code>`, 然后检查 `<code>sbctl status</code>` 应该是 Setup Mode Enabled</p>
+</li>
+<li>
+<p>`<code>sudo sbctl create-keys</code>` 和 `<code>sudo sbctl enroll-keys -m</code>`</p>
+</li>
+<li>
+<p>`<code>sudo sbctl verify</code>` 能看到有很多 Boot 文件已经被签名了, 然后如果直接 `<code>sbctl sign -s &#x3C;file></code>` 会提示已签名, 所以就要用以下脚本</p>
+<pre><code class="language-python">import re
+import os
+import subprocess
+
+
+if __name__ == "__main__":
+    inp = subprocess.run(
+        ["sudo", "sbctl", "verify"], capture_output=True, text=True, check=True
+    ).stdout
+
+    pattern = r"✓ (.+?) is signed"
+    unsigned_files = re.findall(pattern, inp)
+    for file in unsigned_files:
+        print(file)
+    print(f"Total unsigned files: {len(unsigned_files)}")
+    input("Press Enter to sign...")
+    for file in unsigned_files:
+        os.system(f"pesign --remove-signature -i {file} -o {file}.clean")
+        os.system(f"mv {file}.clean {file}")
+        os.system(f"sudo sbctl sign -s {file}")
+
+</code></pre>
+</li>
+<li>
+<p>然后再运行 `<code>sudo sbctl verify</code>` 应该是全签名的, 忽略 header 报错</p>
+</li>
+<li>
+<p>重启然后开启安全启动即可</p>
+</li>
+</ol>
+ -EOF- </main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

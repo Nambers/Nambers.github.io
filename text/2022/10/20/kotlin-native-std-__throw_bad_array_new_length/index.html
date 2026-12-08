@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>Kotlin/Native lld-link: error: undefined symbol: std::__throw_bad_array_new_length() • Eritque Arcus</title><link href="https://ikuyo.dev/2022/10/20/kotlin-native-std-__throw_bad_array_new_length/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2022/10/20/kotlin-native-std-__throw_bad_array_new_length/">full version</a></header><main><h1>Kotlin/Native lld-link: error: undefined symbol: std::__throw_bad_array_new_length()</h1><p>2022-10-20</p><h2>0. 问题</h2>
+<p>在 GitHub Workflow 或者 本地运行 Kotlin/Native 的 link 任务报错:
+本地 &#x26; GitHub 环境:</p>
+<pre><code class="language-bash">os = Windows
+compiler = GCC 11.2.0
+</code></pre>
+<p>以下为在 GitHub Workflow 上的日志片段</p>
+<pre><code class="language-log">e: C:\Users\runneradmin\.konan\dependencies\llvm-11.1.0-windows-x64-essentials/bin/clang++ invocation reported errors
+
+The C:\Users\runneradmin\.konan\dependencies\llvm-11.1.0-windows-x64-essentials/bin/clang++ command returned non-zero exit code: 1.
+output:
+lld-link: error: undefined symbol: std::__throw_bad_array_new_length()
+>>> referenced by &#x3C;Linked Lib name>.a(ThreadController.cpp.obj):(LibLoader::sendPluginException(std::__cxx11::basic_string&#x3C;char, std::char_traits&#x3C;char>, std::allocator&#x3C;char> >))
+>>> referenced by &#x3C;Linked Lib name>.a(ThreadController.cpp.obj):(LibLoader::ThreadController::submitJob(std::__cxx11::basic_string&#x3C;char, std::char_traits&#x3C;char>, std::allocator&#x3C;char> > const&#x26;, std::function&#x3C;void ()>))
+>>> referenced by &#x3C;Linked Lib name>.a(ThreadController.cpp.obj):(LibLoader::ThreadController::callThreadEnd(std::__cxx11::basic_string&#x3C;char, std::char_traits&#x3C;char>, std::allocator&#x3C;char> > const&#x26;, std::function&#x3C;void ()>))
+>>> referenced 16 more times
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+
+> Task :&#x3C;Proj name>:linkDebugExecutableNative FAILED
+:&#x3C;Proj name>:linkDebugExecutableNative (Thread[Execution worker for ':',5,main]) completed. Took 3 mins 10.585 secs.
+</code></pre>
+<h2>1. 原因</h2>
+<p>造成的原因是 Kotlin/Native 是用 GCC 9.2.0 的(见 <a href="https://youtrack.jetbrains.com/issue/KT-51975/Native-lld-link-error-undefined-symbol-stdthrowbadarraynewlength">KT-51975</a>), 但是我在 Kotlin/Native 里的 cintrop 里 link 了一个用 GCC 11.2.0 编译的静态库.</p>
+<h2>2. 解决方法</h2>
+<p>用 GCC 10 / 9 重新编译要 link 的静态库或者改用动态库</p></main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>kotlin重定向log4j2的输出到jline3 • Eritque Arcus</title><link href="https://ikuyo.dev/2021/11/19/kotlin%E9%87%8D%E5%AE%9A%E5%90%91log4j2%E7%9A%84%E8%BE%93%E5%87%BA%E5%88%B0jline3/" rel="canonical"><style>
+			:root {
+				color-scheme: light dark;
+			}
+			body {
+				max-width: 72ch;
+				margin: 1rem auto;
+				padding: 0 1rem;
+				font-family: ui-monospace, monospace;
+				font-size: 1rem;
+				line-height: 1.6;
+			}
+			h1,
+			h2,
+			h3 {
+				line-height: 1.2;
+			}
+			/* Browser defaults (2em/1.5em) wrap long CJK titles onto three lines on phones. */
+			h1 {
+				font-size: 1.5em;
+			}
+			h2 {
+				font-size: 1.25em;
+			}
+			h3 {
+				font-size: 1.1em;
+			}
+			pre {
+				margin-inline-start: 4ch;
+				overflow-x: auto;
+			}
+			blockquote {
+				margin-inline: 0;
+			}
+			blockquote > p {
+				padding-inline-start: 2ch;
+				text-indent: -2ch;
+			}
+			table {
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				border: 1px solid;
+				padding: 0 0.5ch;
+			}
+		</style><style>@font-face{font-family:Maple Mono;font-style:normal;font-display:swap;font-weight:400;src:url(/_astro/maple-mono-latin-400-normal.WIx2rg0p.woff2)format("woff2"),url(/_astro/maple-mono-latin-400-normal.OcfaEJ46.woff)format("woff")}
+</style><script type="module" src="/_astro/page.tougUCvb.js"></script></head><body><header><a href="/text/">ikuyo.dev text-only</a> | <a href="/2021/11/19/kotlin%E9%87%8D%E5%AE%9A%E5%90%91log4j2%E7%9A%84%E8%BE%93%E5%87%BA%E5%88%B0jline3/">full version</a></header><main><h1>kotlin重定向log4j2的输出到jline3</h1><p>2021-11-19</p><h2>1. 实现思路</h2>
+<p>遇到同时要用`<code>log4j2</code>`和`<code>jline3</code>`的情况, 如果把`<code>log4j2</code>`直接重定向到System.out会中断jline3的输入栏，必须要找方法用`<code>lineReader.printAbove()</code>`才可以避免</p>
+<p>解决方法就是通过自定义`<code>Appender</code>`, 实现这个只需要在写一个`<code>Appender</code>`类然后在`<code>log4j2.xml</code>`里指明就好了</p>
+<h2>2. Console类</h2>
+<p>首先先实现Jline3, 这个不是本文重点，就大概写下要提供什么
+要提供`<code>lineReader</code>`主要是用到里面的`<code>printAbove</code>`方法(输出就不会打断下面的输入栏)</p>
+<pre><code class="language-kotlin">object Console{
+    private val terminal: Terminal = /*complie code*/
+    internal val lineReader: LineReader by lazy {
+        LineReaderBuilder.builder().terminal(terminal).completer(NullCompleter()).build()
+    }
+}
+</code></pre>
+<h2>3. Appender类</h2>
+<p>模板来着于<a href="https://stackoverflow.com/a/24220688/14646226">Remko Popma的stackoverflow回答</a></p>
+<pre><code class="language-kotlin">package tech.eritquearcus.xxx.xxx.xxx
+
+import org.apache.logging.log4j.core.AbstractLifeCycle
+import org.apache.logging.log4j.core.Filter
+import org.apache.logging.log4j.core.Layout
+import org.apache.logging.log4j.core.LogEvent
+import org.apache.logging.log4j.core.appender.AbstractAppender
+import org.apache.logging.log4j.core.config.plugins.Plugin
+import org.apache.logging.log4j.core.config.plugins.PluginAttribute
+import org.apache.logging.log4j.core.config.plugins.PluginElement
+import org.apache.logging.log4j.core.config.plugins.PluginFactory
+import org.fusesource.jansi.Ansi
+// 这个可能要手动import, 不然可能会报错Serializable是kotlin.io internal object
+import java.io.Serializable
+
+// 类名可以改，不用和name一样, name也可以改, 大概照抄下就行, 主要是append方法
+@Plugin(name = "Jline3Appender", category = "Core", elementType = "appender", printObject = true)
+class Jline3AppenderImpl protected constructor(
+    name: String, filter: Filter?,
+    layout: Layout&#x3C;Serializable>, ignoreExceptions: Boolean
+) : AbstractAppender(name, filter, layout, ignoreExceptions, null) {
+
+    override fun append(event: LogEvent) {
+        // Console类在上面提供了, Ansi是色彩相关
+        Console.lineReader.printAbove(String(layout.toByteArray(event)) + Ansi().reset().toString())
+    }
+
+    companion object {
+        // 一定要这2个注释，不然可能会报错找不到Factory method
+        @PluginFactory
+        @JvmStatic 
+        fun createAppender(
+            @PluginAttribute("name") name: String?,
+            @PluginElement("Layout") layout: Layout&#x3C;Serializable>,
+            @PluginElement("Filter") filter: Filter?
+        ): Jline3AppenderImpl? {
+            if (name == null) {
+                AbstractLifeCycle.LOGGER.error("No name provided for MyCustomAppenderImpl")
+                return null
+            }
+            return Jline3AppenderImpl(name, filter, layout, true)
+        }
+    }
+}
+</code></pre>
+<h2>4. log4j2.xml</h2>
+<p>这个文件要放在`<code>src/main/resource</code>`下</p>
+<pre><code class="language-xml">&#x3C;?xml version="1.0" encoding="UTF-8"?>
+&#x3C;Configuration status="INFO" packages="tech.eritquearcus.xxx.xxx.xxx">
+    &#x3C;Appenders>
+        &#x3C;Jline3Appender name="jline">
+            &#x3C;PatternLayout
+                    pattern="%highlight{%d{YYYY.MM.dd HH:mm:ss} [%-5level] %logger{36} - %message}{FATAL=bg_red, ERROR=red, WARN=yellow, INFO=green}\n"
+                    disableAnsi="false"/>
+        &#x3C;/Jline3Appender>
+    &#x3C;/Appenders>
+    &#x3C;Loggers>
+        &#x3C;Root level="info">
+            &#x3C;AppenderRef ref="jline"/>
+        &#x3C;/Root>
+    &#x3C;/Loggers>
+&#x3C;/Configuration>
+</code></pre>
+<p>主要就</p>
+<ul>
+<li>在`<code>Configuration</code>`写你的appender类所在的package</li>
+<li>`<code>Jline3Appender</code>`这个是你的Appender类上面的`<code>@plugin</code>`注释里的`<code>name</code>`属性</li>
+<li>`<code>Jline3Appender</code>`后面的name可以随便写，在下面的`<code>Loggers</code>`里的`<code>AppenderRef</code>`的`<code>ref</code>`写一样的就行</li>
+<li>`<code>PatternLayout</code>` 里的 `<code>disableAnsi="false"</code>`是显示颜色</li>
+<li>`<code>PatternLayout</code>`里其他详细配置看其他的文章，这里就不写了</li>
+</ul>
+end</main><footer><hr><p>&copy; Eritque Arcus 2020-2026.<br>Powered by Astro<br>萌ICP备20222242号</p></footer></body></html>
